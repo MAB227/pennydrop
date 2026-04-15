@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subscription Tracker - Find Wasted Money</title>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 15px;
+            padding: 40px;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f7ff;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .results-section {
+            padding: 30px;
+            display: none;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .results-header h2 {
+            color: #333;
+        }
+
+        .savings-badge {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .subscription-card {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .subscription-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .subscription-info {
+            flex: 1;
+        }
+
+        .subscription-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .subscription-details {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .subscription-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn.cancel {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .action-btn.keep {
+            background: #4ecdc4;
+            color: white;
+        }
+
+        .action-btn:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .no-subscriptions {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 25px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .upload-section {
+                padding: 20px;
+            }
+
+            .results-section {
+                padding: 20px;
+            }
+
+            .subscription-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .subscription-actions {
+                align-self: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Subscription Tracker</h1>
+            <p>Find forgotten subscriptions and save money every month</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <p>Drag & drop your bank statement CSV here</p>
+                <p>or</p>
+                <input type="file" id="fileInput" accept=".csv" style="display: none;">
+                <button class="btn" id="browseBtn">Browse Files</button>
+            </div>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="results-header">
+                <h2>Subscriptions Found</h2>
+                <div class="savings-badge" id="savingsBadge">Save $0/month</div>
+            </div>
+
+            <div class="stats" id="statsContainer">
+                <!-- Stats will be populated here -->
+            </div>
+
+            <div id="subscriptionsList">
+                <!-- Subscription cards will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const browseBtn = document.getElementById('browseBtn');
+            const resultsSection = document.getElementById('resultsSection');
+            const subscriptionsList = document.getElementById('subscriptionsList');
+            const savingsBadge = document.getElementById('savingsBadge');
+            const statsContainer = document.getElementById('statsContainer');
+
+            // Handle browse button
+            browseBtn.addEventListener('click', () => fileInput.click());
+
+            // Handle file input change
+            fileInput.addEventListener('change', handleFileSelect);
+
+            // Handle drag & drop
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+
+                const file = e.dataTransfer.files[0];
+                if (file && file.type === 'text/csv') {
+                    handleFile(file);
+                } else {
+                    alert('Please upload a CSV file');
+                }
+            });
+
+            function handleFileSelect(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    handleFile(file);
+                }
+            }
+
+            function handleFile(file) {
+                // Show loading state
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">⏳</div>
+                    <p>Processing your transactions...</p>
+                `;
+
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        processTransactions(results.data);
+                    },
+                    error: function(error) {
+                        alert('Error parsing CSV: ' + error.message);
+                        uploadArea.innerHTML = `
+                            <div class="upload-icon">📄</div>
+                            <p>Drag & drop your bank statement CSV here</p>
+                            <p>or</p>
+                            <button class="btn" id="browseBtn">Browse Files</button>
+                        `;
+                        // Reattach event listener
+                        document.getElementById('browseBtn').addEventListener('click', () => fileInput.click());
+                    }
+                });
+            }
+
+            function processTransactions(transactions) {
+                // Common subscription indicators
+                const subscriptionKeywords = [
+                    'netflix', 'spotify', 'hulu', 'disney', 'apple', 'google', 'microsoft',
+                    'amazon prime', 'patreon', 'dropbox', 'notion', 'slack', 'zoom',
+                    'adobe', 'canva', 'figma', 'github', 'gitlab', 'hosting', 'domain',
+                    'storage', 'backup', 'security', 'antivirus', 'vpn', 'cloud',
+                    'subscription', 'membership', 'pro', 'premium', 'plus'
+                ];
+
+                // Group transactions by merchant/description
+                const grouped = {};
+
+                transactions.forEach(tx => {
+                    // Adjust these based on your CSV format
+                    const description = (tx.Description || tx.description || tx.DESCRIPTION || '').toLowerCase();
+                    const amount = parseFloat(tx.Amount || tx.amount || tx.AMOUNT || 0);
+                    const date = tx.Date || tx.date || tx.DATE;
+
+                    if (!description || isNaN(amount) || amount >= 0) return; // Only negative amounts (expenses)
+
+                    const absAmount = Math.abs(amount);
+
+                    // Check if this looks like a subscription
+                    const isSubscription = subscriptionKeywords.some(keyword =>
+                        description.includes(keyword)
+                    );
+
+                    if (!isSubscription) return;
+
+                    // Create a key for grouping (simplified)
+                    const key = description.substring(0, Math.min(20, description.length));
+
+                    if (!grouped[key]) {
+                        grouped[key] = {
+                            description: description.substring(0, 30),
+                            amounts: [],
+                            dates: [],
+                            count: 0
+                        };
+                    }
+
+                    grouped[key].amounts.push(absAmount);
+                    grouped[key].dates.push(date);
+                    grouped[key].count++;
+                });
+
+                // Find recurring subscriptions (same amount, 3+ occurrences)
+                const subscriptions = [];
+                let totalMonthlySavings = 0;
+
+                Object.keys(grouped).forEach(key => {
+                    const group = grouped[key];
+                    if (group.count < 2) return; // Need at least 2 occurrences
+
+                    // Check if amounts are consistent (within 10% variance)
+                    const avgAmount = group.amounts.reduce((a, b) => a + b, 0) / group.amounts.length;
+                    const isConsistent = group.amounts.every(amt =>
+                        Math.abs(amt - avgAmount) / avgAmount < 0.1
+                    );
+
+                    if (isConsistent) {
+                        // Assume monthly for simplicity
+                        const monthlyCost = avgAmount;
+                        subscriptions.push({
+                            name: group.description,
+                            amount: monthlyCost,
+                            count: group.count,
+                            avgAmount: avgAmount
+                        });
+
+                        totalMonthlySavings += monthlyCost;
+                    }
+                });
+
+                // Display results
+                displayResults(subscriptions, totalMonthlySavings);
+            }
+
+            function displayResults(subscriptions, totalMonthlySavings) {
+                // Update savings badge
+                savingsBadge.textContent = `Save $${totalMonthlySavings.toFixed(2)}/month`;
+
+                // Update stats
+                statsContainer.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-value">${subscriptions.length}</div>
+                        <div class="stat-label">Subscriptions Found</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">$${totalMonthlySavings.toFixed(2)}</div>
+                        <div class="stat-label">Monthly Savings</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">$${(totalMonthlySavings * 12).toFixed(2)}</div>
+                        <div class="stat-label">Yearly Savings</div>
+                    </div>
+                `;
+
+                // Update subscriptions list
+                if (subscriptions.length === 0) {
+                    subscriptionsList.innerHTML = '<p class="no-subscriptions">No subscriptions detected. Try a different CSV file or check if your statement includes subscription payments.</p>';
+                } else {
+                    subscriptionsList.innerHTML = subscriptions.map(sub => `
+                        <div class="subscription-card">
+                            <div class="subscription-info">
+                                <div class="subscription-name">${escapeHtml(sub.name)}</div>
+                                <div class="subscription-details">
+                                    ${sub.count} payments detected • Avg: $${sub.avgAmount.toFixed(2)}
+                                </div>
+                            </div>
+                            <div class="subscription-actions">
+                                <button class="action-btn keep" onclick="markAsKeep(this)">Keep</button>
+                                <button class="action-btn cancel" onclick="markAsCancel(this)">Cancel</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Show results section
+                resultsSection.style.display = 'block';
+
+                // Reset upload area
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">📄</div>
+                    <p>Drag & drop your bank statement CSV here</p>
+                    <p>or</p>
+                    <button class="btn" id="browseBtn">Browse Files</button>
+                `;
+
+                // Reattach browse button listener
+                document.getElementById('browseBtn').addEventListener('click', () => fileInput.click());
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            function markAsKeep(button) {
+                const card = button.closest('.subscription-card');
+                card.style.opacity = '0.7';
+                button.textContent = 'Kept';
+                button.disabled = true;
+                // In a real app, you'd save this preference
+            }
+
+            function markAsCancel(button) {
+                const card = button.closest('.subscription-card');
+                const amountText = card.querySelector('.subscription-details').textContent;
+                const amountMatch = amountText.match(/\$(\d+\.?\d*)/);
+                if (amountMatch) {
+                    const amount = parseFloat(amountMatch[1]);
+                    const currentSavings = parseFloat(savingsBadge.textContent.match(/\$(\d+\.?\d*)/)[1]);
+                    savingsBadge.textContent = `Save $${(currentSavings - amount).toFixed(2)}/month`;
+
+                    // Update stats
+                    const statCards = statsContainer.querySelectorAll('.stat-card');
+                    const newMonthly = currentSavings - amount;
+                    statCards[1].querySelector('.stat-value').textContent = `$${newMonthly.toFixed(2)}`;
+                    statCards[2].querySelector('.stat-value').textContent = `$${(newMonthly * 12).toFixed(2)}`;
+                }
+
+                card.style.transform = 'translateX(-120%)';
+                card.style.opacity = '0';
+                setTimeout(() => {
+                    card.remove();
+                    if (subscriptionsList.children.length === 0) {
+                        subscriptionsList.innerHTML = '<p class="no-subscriptions">No subscriptions detected. Try a different CSV file or check if your statement includes subscription payments.</p>';
+                    }
+                }, 300);
+            }
+        });
+    </script>
+</body>
+</html>
